@@ -17,6 +17,12 @@ Alles in einem (holt das Repo, startet den Server, öffnet den Browser):
 ./start.sh
 ```
 
+Schnellstart ohne Download (Repo liegt bereits lokal, z. B. zum Ausprobieren):
+
+```bash
+./start-lokal.sh
+```
+
 oder manuell:
 
 ```bash
