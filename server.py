@@ -7,6 +7,7 @@ rendered LaTeX document. Runs on loopback only.
 """
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -318,7 +319,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    host, port = "127.0.0.1", 8000
+    host = "127.0.0.1"
+    port = int(os.environ.get("SV_APP_PORT", "8000"))
     server = ThreadingHTTPServer((host, port), Handler)
     print(f"SV App laeuft auf http://{host}:{port}")
     server.serve_forever()

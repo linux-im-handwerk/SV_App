@@ -11,6 +11,14 @@ Weboberfläche zum Erstellen von Gutachten als LaTeX-Dokument:
 
 ## Start
 
+Alles in einem (holt das Repo, startet den Server, öffnet den Browser):
+
+```bash
+./start.sh
+```
+
+oder manuell:
+
 ```bash
 python3 server.py
 ```
@@ -18,6 +26,9 @@ python3 server.py
 Dann im Browser öffnen: http://127.0.0.1:8000
 
 Nur Python-Standardbibliothek nötig – keine Installation von Paketen erforderlich.
+Optional: `pdflatex` oder `xelatex` installieren, um direkt PDFs kompilieren zu können.
+
+Umgebungsvariablen: `SV_APP_DIR` (Zielverzeichnis), `SV_APP_BRANCH` (Branch), `SV_APP_PORT` (Port).
 
 ## Aufbau
 
