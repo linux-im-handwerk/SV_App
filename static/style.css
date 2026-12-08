@@ -159,3 +159,26 @@ button:hover { border-color: var(--accent); color: var(--accent-dark); }
   white-space: pre-wrap;
 }
 code { background: #eef0f3; border-radius: 4px; padding: 1px 5px; }
+
+.hidden { display: none !important; }
+.project-badge { background: #eef4ff; border: 1px solid var(--accent); color: var(--accent-dark); border-radius: 6px; padding: 4px 10px; font-size: 13px; }
+#btn-switch-project { margin-left: 8px; }
+.project-layout { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
+.project-table { border-collapse: collapse; width: 100%; background: var(--panel); }
+.project-table th, .project-table td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; font-size: 14px; }
+.project-table th { background: #eef0f3; }
+.project-table button { margin-right: 6px; font-size: 12px; padding: 4px 8px; }
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-top: 16px; }
+.panel h3 { margin-top: 0; }
+.panel label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+.panel input, .panel select { display: block; width: 100%; margin-top: 4px; border: 1px solid var(--border); border-radius: 6px; padding: 7px; font-size: 14px; color: var(--text); }
+#document-list { list-style: none; padding: 0; }
+#document-list li { margin-bottom: 6px; }
+button.wide { width: 100%; margin-bottom: 8px; font-size: 13px; }
+.chip-ref { background: #e8f0fe; border-color: #7baaf7; color: #1a4fb0; }
+.baustein-card textarea, .baustein-content { width: 100%; border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-family: ui-monospace, monospace; font-size: 13px; }
+.image-card { display: flex; gap: 16px; margin-top: 12px; align-items: flex-start; }
+.image-card img { max-width: 220px; max-height: 160px; border: 1px solid var(--border); border-radius: 6px; }
+.image-meta { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.image-meta label { font-size: 13px; color: var(--muted); }
+.image-meta input { border: 1px solid var(--border); border-radius: 6px; padding: 6px; font-size: 14px; }

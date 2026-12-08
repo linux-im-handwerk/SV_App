@@ -10,50 +10,122 @@
   <header>
     <h1>SV App</h1>
     <span class="subtitle">Gutachter-LaTeX-System</span>
-    <nav class="tabs">
-      <button class="tab active" data-tab="builder">Struktur (Drag &amp; Drop)</button>
+    <span id="project-badge" class="project-badge hidden"></span>
+    <nav class="tabs" id="editor-tabs">
+      <button class="tab active" data-tab="struktur">Struktur (Drag &amp; Drop)</button>
       <button class="tab" data-tab="eingabe">Texteingabe</button>
+      <button class="tab" data-tab="bausteine">Textbausteine</button>
+      <button class="tab" data-tab="anhang">Anhang / Bilder</button>
       <button class="tab" data-tab="latex">LaTeX-Vorschau</button>
     </nav>
+    <button id="btn-switch-project" class="hidden">Projekt wechseln</button>
   </header>
 
   <main>
-    <section id="tab-builder" class="tab-panel active">
-      <div class="builder-layout">
-        <aside class="palette">
-          <h2>Bausteine</h2>
-          <p class="hint">Per Drag &amp; Drop in die Struktur ziehen.</p>
-          <div class="palette-item" draggable="true" data-type="section">Abschnitt (Überschrift)</div>
-          <div class="palette-item" draggable="true" data-type="paragraph">Textbaustein</div>
-          <div class="palette-item" draggable="true" data-type="raw">Textbaustein (Roh-LaTeX)</div>
-          <h2>Aktionen</h2>
-          <button id="btn-save">Struktur speichern</button>
-          <button id="btn-reset">Beispiel zurücksetzen</button>
-          <span id="save-status" class="status"></span>
-        </aside>
-        <div id="tree" class="tree"></div>
+    <section id="screen-projects">
+      <h2>Projekte</h2>
+      <p class="hint">Jedes Projekt hat eine Gutachtensnummer und Stammdaten (Auftraggeber, Auftragnehmer, Einsatzort, Dokumentenart).</p>
+      <div class="project-layout">
+        <div>
+          <table class="project-table" id="project-table">
+            <thead><tr><th>Nummer</th><th>Titel</th><th>Art</th><th>Auftraggeber</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div id="project-documents" class="hidden">
+            <h3>Dokumente in <span id="pd-nummer"></span></h3>
+            <ul id="document-list"></ul>
+            <div class="actions">
+              <select id="new-doc-art"></select>
+              <input id="new-doc-name" placeholder="Name (optional)">
+              <button id="btn-new-doc">Dokument erstellen</button>
+            </div>
+          </div>
+        </div>
+        <form id="project-form" class="panel">
+          <h3 id="project-form-title">Neues Projekt</h3>
+          <label>Gutachtensnummer *<input name="nummer" required></label>
+          <label>Titel<input name="titel"></label>
+          <label>Dokumentenart
+            <select name="art">
+              <option value="gutachten">Gutachten</option>
+              <option value="terminsbericht">Terminsbericht</option>
+              <option value="stellungnahme">Stellungnahme</option>
+            </select>
+          </label>
+          <label>Auftraggeber<input name="auftraggeber"></label>
+          <label>Auftragnehmer<input name="auftragnehmer"></label>
+          <label>Einsatzort<input name="einsatzort"></label>
+          <div class="actions">
+            <button type="submit" id="btn-save-project">Projekt speichern</button>
+            <button type="button" id="btn-cancel-project" class="hidden">Abbrechen</button>
+          </div>
+          <span id="project-status" class="status"></span>
+        </form>
       </div>
+      <button id="btn-new-project">+ Neues Projekt</button>
     </section>
 
-    <section id="tab-eingabe" class="tab-panel">
-      <h2>Texteingabe – Platzhalter befüllen</h2>
-      <p class="hint">Alle <code>{{platzhalter}}</code> aus der Struktur werden hier als Formular angezeigt.</p>
-      <form id="values-form"></form>
-      <div class="actions">
-        <button id="btn-save-values" type="button">Texte speichern</button>
-        <span id="values-status" class="status"></span>
-      </div>
-    </section>
+    <section id="screen-editor" class="hidden">
+      <section id="tab-struktur" class="tab-panel active">
+        <div class="builder-layout">
+          <aside class="palette">
+            <h2>Bausteine</h2>
+            <p class="hint">Per Drag &amp; Drop in die Struktur ziehen.</p>
+            <div class="palette-item" draggable="true" data-type="section">Abschnitt (Überschrift)</div>
+            <div class="palette-item" draggable="true" data-type="paragraph">Textbaustein</div>
+            <div class="palette-item" draggable="true" data-type="raw">Textbaustein (Roh-LaTeX)</div>
+            <h2>Verweise</h2>
+            <button id="btn-insert-abb" class="wide">+ Abbildungs-Verweis [[abb:…]]</button>
+            <button id="btn-insert-anh" class="wide">+ Anhang-Verweis [[anh:…]]</button>
+            <h2>Aktionen</h2>
+            <button id="btn-save">Struktur speichern</button>
+            <span id="save-status" class="status"></span>
+          </aside>
+          <div id="tree" class="tree"></div>
+        </div>
+      </section>
 
-    <section id="tab-latex" class="tab-panel">
-      <h2>LaTeX-Vorschau</h2>
-      <div class="actions">
-        <button id="btn-refresh-latex" type="button">Aktualisieren</button>
-        <a id="link-tex" href="/api/tex/download" download="gutachten.tex"><button type="button">.tex herunterladen</button></a>
-        <button id="btn-compile" type="button">PDF kompilieren</button>
-        <span id="latex-status" class="status"></span>
-      </div>
-      <pre id="latex-output" class="latex-output">–</pre>
+      <section id="tab-eingabe" class="tab-panel">
+        <h2>Texteingabe – Platzhalter befüllen</h2>
+        <p class="hint">Alle <code>{{platzhalter}}</code> des Dokuments – Projektdaten sind vorausgefüllt.</p>
+        <form id="values-form"></form>
+        <div class="actions">
+          <button id="btn-save-values" type="button">Texte speichern</button>
+          <span id="values-status" class="status"></span>
+        </div>
+      </section>
+
+      <section id="tab-bausteine" class="tab-panel">
+        <h2>Textbaustein-Bibliothek</h2>
+        <p class="hint">Vorformulierte Bausteine (z. B. Haftungsausschluss) – bearbeiten und per Button ins Dokument übernehmen.</p>
+        <div class="actions">
+          <button id="btn-new-baustein">+ Neuer Baustein</button>
+        </div>
+        <div id="baustein-list"></div>
+      </section>
+
+      <section id="tab-anhang" class="tab-panel">
+        <h2>Anhang / Bilder</h2>
+        <p class="hint">Bilder landen automatisch im Anhang (nummeriert). Verweise im Text: <code>[[abb:ID]]</code> = Abbildung, <code>[[anh:N]]</code> = Anhang – die Nummerierung passt sich per LaTeX-Referenz automatisch an.</p>
+        <div class="actions">
+          <label>Anhang-Nr. für neue Bilder: <input id="upload-anhang" type="number" min="1" value="1" style="width:70px"></label>
+          <input id="upload-files" type="file" multiple accept="image/*">
+          <button id="btn-upload">Hochladen</button>
+          <span id="upload-status" class="status"></span>
+        </div>
+        <div id="image-list"></div>
+      </section>
+
+      <section id="tab-latex" class="tab-panel">
+        <h2>LaTeX-Vorschau</h2>
+        <div class="actions">
+          <button id="btn-refresh-latex" type="button">Aktualisieren</button>
+          <a id="link-tex" href="#"><button type="button">.tex herunterladen</button></a>
+          <button id="btn-compile" type="button">PDF kompilieren</button>
+          <span id="latex-status" class="status"></span>
+        </div>
+        <pre id="latex-output" class="latex-output">–</pre>
+      </section>
     </section>
   </main>
 
