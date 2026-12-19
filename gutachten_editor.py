@@ -74,9 +74,21 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
 import tkinter as tk
+import tkinter.font as tkfont
 from tkinter import ttk, filedialog, messagebox, simpledialog
 
 APP_NAME = "Gutachten-Editor"
+
+# Farbwelt (Design)
+F_HINTERGRUND = "#eceef2"     # Fensterhintergrund
+F_SEITENLEISTE = "#fafbfc"    # linke Spalte
+F_KARTE = "#ffffff"           # Absatz-Karten
+F_KARTE_KOPF = "#f2f4f7"      # Karten-Kopfzeile
+F_KARTE_RAND = "#dfe3ea"      # Karten-Rahmen
+F_AKZENT = "#2f6fed"          # Akzentfarbe (Auswahl, Drag-Indikator)
+F_AKZENT_HELL = "#e8effd"     # Akzent hell (Hover, Auswahl-Hintergrund)
+F_TEXT = "#22262e"
+F_GRAU = "#8a9099"
 
 DOKUMENT_TYPEN = [
     "Gutachten",
@@ -603,6 +615,7 @@ class App(tk.Tk):
         super().__init__()
         self.title(APP_NAME)
         self.geometry("1300x830")
+        self._stil_einrichten()
         self.projekt = vorlage_projekt()
         self.datei = None
         self.knoten = {}             # Treeview-iid -> Kapitel
@@ -658,25 +671,88 @@ class App(tk.Tk):
 
         self.config(menu=m)
 
+    # ---------------- Design ----------------
+
+    def _schriftfamilie(self):
+        try:
+            familien = set(tkfont.families())
+        except Exception:
+            return "Helvetica"
+        for f in ("Segoe UI", "SF Pro Text", "Ubuntu", "Cantarell",
+                  "DejaVu Sans", "Helvetica Neue", "Helvetica"):
+            if f in familien:
+                return f
+        return "Helvetica"
+
+    def _stil_einrichten(self):
+        fam = self._schriftfamilie()
+        self.f_fam = fam
+        self.f_basis = (fam, 10)
+        self.f_klein = (fam, 9)
+        self.f_fett = (fam, 9, "bold")
+        self.f_titel = (fam, 12, "bold")
+        style = ttk.Style(self)
+        for thema in ("clam", "alt"):
+            try:
+                style.theme_use(thema)
+                break
+            except tk.TclError:
+                continue
+        style.configure(".", background=F_HINTERGRUND, foreground=F_TEXT,
+                         font=self.f_basis)
+        style.configure("TFrame", background=F_HINTERGRUND)
+        style.configure("TLabel", background=F_HINTERGRUND, foreground=F_TEXT)
+        style.configure("Seite.TFrame", background=F_SEITENLEISTE)
+        style.configure("Seite.TLabel", background=F_SEITENLEISTE,
+                        foreground=F_TEXT)
+        style.configure("TButton", background="#ffffff", relief="flat",
+                        borderwidth=0, focusthickness=0, padding=(10, 5),
+                        font=self.f_klein, foreground=F_TEXT)
+        style.map("TButton",
+                  background=[("active", F_AKZENT_HELL)],
+                  foreground=[("active", F_AKZENT)])
+        style.configure("TEntry", fieldbackground="#ffffff")
+        style.configure("Treeview", background="#ffffff",
+                        fieldbackground="#ffffff", borderwidth=0,
+                        rowheight=28, font=self.f_basis)
+        style.configure("Treeview.Heading", background=F_KARTE_KOPF,
+                        foreground=F_GRAU, font=self.f_fett, relief="flat")
+        style.map("Treeview",
+                  background=[("selected", F_AKZENT_HELL)],
+                  foreground=[("selected", F_TEXT)])
+        style.configure("TScrollbar", background=F_HINTERGRUND,
+                        troughcolor=F_HINTERGRUND, borderwidth=0)
+        self.option_add("*Menu.font", self.f_klein)
+        # Basis-Schriften: wirkt auch auf Dialoge und einfache tk-Widgets
+        for name in ("TkDefaultFont", "TkTextFont", "TkMenuFont",
+                     "TkHeadingFont"):
+            try:
+                tkfont.nametofont(name).configure(family=fam, size=10)
+            except tk.TclError:
+                pass
+
     # ---------------- Aufbau ----------------
 
     def _aufbau_anlegen(self):
         paned = ttk.PanedWindow(self, orient="horizontal")
         paned.pack(fill="both", expand=True)
 
-        links = ttk.Frame(paned, width=360)
+        links = ttk.Frame(paned, width=360, style="Seite.TFrame")
         paned.add(links, weight=1)
 
         # --- Projekt / Dokumente ---
-        kopf = ttk.Frame(links)
+        kopf = ttk.Frame(links, style="Seite.TFrame")
         kopf.pack(fill="x", padx=8, pady=(8, 2))
-        ttk.Label(kopf, text="Projekt", font=("", 10, "bold")).pack(side="left")
+        ttk.Label(kopf, text="Projekt", font=self.f_fett,
+                  style="Seite.TLabel").pack(side="left")
         ttk.Button(kopf, text="Stammdaten …", width=12,
                    command=self.stammdaten_dialog).pack(side="right")
-        self.stamm_label = ttk.Label(links, text="", font=("", 9))
+        self.stamm_label = ttk.Label(links, text="", font=self.f_klein,
+                                     style="Seite.TLabel")
         self.stamm_label.pack(anchor="w", padx=10)
 
-        ttk.Label(links, text="Dokumente").pack(anchor="w", padx=8, pady=(6, 2))
+        ttk.Label(links, text="Dokumente", font=self.f_fett,
+                  style="Seite.TLabel").pack(anchor="w", padx=8, pady=(6, 2))
         self.doktree = ttk.Treeview(links, selectmode="browse", height=4,
                                     show="tree")
         self.doktree.pack(fill="x", padx=8)
@@ -692,8 +768,8 @@ class App(tk.Tk):
         ttk.Separator(links).pack(fill="x", padx=8, pady=2)
 
         # --- Kapitelbaum ---
-        ttk.Label(links, text="Kapitelstruktur").pack(anchor="w", padx=8,
-                                                      pady=(6, 2))
+        ttk.Label(links, text="Kapitelstruktur", font=self.f_fett,
+                  style="Seite.TLabel").pack(anchor="w", padx=8, pady=(6, 2))
         self.tree = ttk.Treeview(links, selectmode="browse")
         self.tree.pack(fill="both", expand=True, padx=8, pady=4)
         self.tree.bind("<<TreeviewSelect>>", self._baum_auswahl)
@@ -713,12 +789,12 @@ class App(tk.Tk):
 
         rkopf = ttk.Frame(rechts)
         rkopf.pack(fill="x", padx=10, pady=(10, 4))
-        self.kapitel_label = ttk.Label(rkopf, text="", font=("", 12, "bold"))
+        self.kapitel_label = ttk.Label(rkopf, text="", font=self.f_titel)
         self.kapitel_label.pack(side="left")
         ttk.Button(rkopf, text="＋ Absatz",
                    command=self.neuer_absatz).pack(side="right")
 
-        self.canvas = tk.Canvas(rechts, bg="#f4f4f2", highlightthickness=0)
+        self.canvas = tk.Canvas(rechts, bg=F_HINTERGRUND, highlightthickness=0)
         sb = ttk.Scrollbar(rechts, orient="vertical", command=self.canvas.yview)
         self.canvas.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
@@ -727,7 +803,9 @@ class App(tk.Tk):
         for seq in ("<Button-4>", "<Button-5>", "<MouseWheel>"):
             self.bind_all(seq, self._rad_all)
 
-        self.status = ttk.Label(self, text="Bereit", anchor="w", relief="sunken")
+        self.status = tk.Label(self, text="Bereit", anchor="w",
+                               bg=F_KARTE_KOPF, fg=F_GRAU,
+                               padx=10, pady=4, font=self.f_klein)
         self.status.pack(fill="x", side="bottom")
 
     # ---------------- Dokumente ----------------
@@ -976,25 +1054,27 @@ class App(tk.Tk):
                 text = "→ Unterkapitel %s.%d: %s (links im Baum auswählen)" % (
                     praefix, nr, kind.titel)
                 lbl = tk.Label(self.canvas, text=text, anchor="w",
-                               fg="#777", bg="#f4f4f2", font=("", 9, "italic"))
+                               fg=F_GRAU, bg=F_HINTERGRUND,
+                               font=(self.f_fam, 9, "italic"))
                 self.zeilen.append({"art": "label", "win": lbl})
         self._layout()
         self.canvas.yview_moveto(0)
 
     def _karte_erzeugen(self, absatz):
         c = self.canvas
-        frame = tk.Frame(c, bg="white", bd=1, relief="solid")
-        kopf = tk.Frame(frame, bg="#eeece8")
+        frame = tk.Frame(c, bg=F_KARTE, bd=0, highlightthickness=1,
+                         highlightbackground=F_KARTE_RAND)
+        kopf = tk.Frame(frame, bg=F_KARTE_KOPF)
         kopf.pack(fill="x")
-        grip = tk.Label(kopf, text="⠿", bg="#eeece8", fg="#555",
-                        padx=7, cursor="fleur", font=("", 11))
+        grip = tk.Label(kopf, text="⠿", bg=F_KARTE_KOPF, fg=F_GRAU,
+                        padx=8, cursor="fleur", font=(self.f_fam, 12))
         grip.pack(side="left")
-        tk.Label(kopf, text="Absatz", bg="#eeece8", fg="#888",
-                 font=("", 8)).pack(side="left", padx=(2, 8))
+        tk.Label(kopf, text="Absatz", bg=F_KARTE_KOPF, fg=F_GRAU,
+                 font=(self.f_fam, 8)).pack(side="left", padx=(2, 8))
 
         text = tk.Text(frame, height=4, wrap="word", bd=0,
-                      highlightthickness=1, highlightbackground="#ddd",
-                      padx=8, pady=6, font=("", 10))
+                      highlightthickness=1, highlightbackground=F_KARTE_RAND,
+                      padx=10, pady=7, font=self.f_basis)
         text.pack(fill="both", expand=True)
         text.insert("1.0", absatz.text)
 
@@ -1026,16 +1106,16 @@ class App(tk.Tk):
                 ("F", r"\textbf{", "}", "fett"),
                 ("K", r"\textit{", "}", "kursiv"),
                 ("U", r"\underline{", "}", "unterstrichen")]:
-            b = tk.Button(kopf, text=label, width=3, relief="flat", bd=1,
-                          bg="#eeece8", activebackground="#ddd",
-                          font=("", 9, "bold"),
+            b = tk.Button(kopf, text=label, width=3, relief="flat", bd=0,
+                          bg=F_KARTE_KOPF, activebackground=F_AKZENT_HELL,
+                          activeforeground=F_AKZENT, font=self.f_fett,
                           command=lambda v=vor, n=nach: formatieren(v, n))
             b.pack(side="left", padx=1)
             self._tooltip(b, tip)
 
         # Variablen
-        vm = tk.Menubutton(kopf, text="Var ▾", relief="flat", bd=1,
-                           bg="#eeece8", font=("", 9))
+        vm = tk.Menubutton(kopf, text="Var ▾", relief="flat", bd=0,
+                           bg=F_KARTE_KOPF, font=self.f_klein)
         vmen = tk.Menu(vm, tearoff=0)
 
         def vmen_fuellen():
@@ -1055,8 +1135,8 @@ class App(tk.Tk):
         self._tooltip(vm, "Variable einfügen")
 
         # Abbildungsverweise
-        mb = tk.Menubutton(kopf, text="Abb ▾", relief="flat", bd=1,
-                           bg="#eeece8", font=("", 9))
+        mb = tk.Menubutton(kopf, text="Abb ▾", relief="flat", bd=0,
+                           bg=F_KARTE_KOPF, font=self.f_klein)
         menue = tk.Menu(mb, tearoff=0)
 
         def menue_fuellen():
@@ -1080,8 +1160,8 @@ class App(tk.Tk):
         self._tooltip(mb, "Abbildungsverweis einfügen")
 
         # Textbausteine
-        bm = tk.Menubutton(kopf, text="Baustein ▾", relief="flat", bd=1,
-                          bg="#eeece8", font=("", 9))
+        bm = tk.Menubutton(kopf, text="Baustein ▾", relief="flat", bd=0,
+                          bg=F_KARTE_KOPF, font=self.f_klein)
         bmen = tk.Menu(bm, tearoff=0)
 
         def bmen_fuellen():
@@ -1101,8 +1181,9 @@ class App(tk.Tk):
         bm.pack(side="left", padx=1)
         self._tooltip(bm, "Textbaustein einfügen")
 
-        tk.Button(kopf, text="✕", width=3, relief="flat", bd=1,
-                  bg="#eeece8", fg="#a33", font=("", 9),
+        tk.Button(kopf, text="✕", width=3, relief="flat", bd=0,
+                  bg=F_KARTE_KOPF, fg="#c23b3b", activebackground=F_AKZENT_HELL,
+                  font=self.f_klein,
                   command=lambda: self._absatz_loeschen(absatz)
                   ).pack(side="right", padx=1)
 
@@ -1175,7 +1256,8 @@ class App(tk.Tk):
 
     def _drag_start(self, karte):
         self.drag_karte = karte
-        karte["frame"].config(bd=2, relief="raised")
+        karte["frame"].config(highlightthickness=2,
+                              highlightbackground=F_AKZENT)
 
     def _drag_ziel(self, event):
         y = self.canvas.canvasy(event.y_root - self.canvas.winfo_rooty())
@@ -1203,14 +1285,15 @@ class App(tk.Tk):
             vor = karten[ziel - 1]
             ly = vor["top"] + vor["hoehe"] + 9
         breite = self.canvas.winfo_width() - 24
-        self.canvas.create_line(14, ly, 12 + breite, ly, fill="#2a6",
+        self.canvas.create_line(14, ly, 12 + breite, ly, fill=F_AKZENT,
                                 width=2, tags="ind")
 
     def _drag_ende(self, event, karte):
         if self.drag_karte is not karte:
             return
         self.drag_karte = None
-        karte["frame"].config(bd=1, relief="solid")
+        karte["frame"].config(highlightthickness=1,
+                              highlightbackground=F_KARTE_RAND)
         self.canvas.delete("ind")
         ziel, _ = self._drag_ziel(event)
         self._sync_absaetze()
@@ -1255,8 +1338,8 @@ class App(tk.Tk):
             self.tip = tk.Toplevel(self)
             self.tip.wm_overrideredirect(True)
             self.tip.wm_geometry("+%d+%d" % (e.x_root + 12, e.y_root + 12))
-            tk.Label(self.tip, text=text, bg="#ffffd0", bd=1,
-                     relief="solid", font=("", 8)).pack()
+            tk.Label(self.tip, text=text, bg="#1f2430", fg="#ffffff", bd=0,
+                     padx=8, pady=4, font=(self.f_fam, 8)).pack()
 
         def weg(_e=None):
             if hasattr(self, "tip"):
@@ -1531,59 +1614,3 @@ class App(tk.Tk):
                 "»LaTeX exportieren« verwenden.")
             return
         ziel = filedialog.asksaveasfilename(
-            title="PDF erzeugen unter", defaultextension=".pdf",
-            initialfile="%s-%02d" % (self.projekt.stamm, dok.nummer),
-            filetypes=[("PDF", "*.pdf")])
-        if not ziel:
-            return
-
-        tmp = tempfile.mkdtemp(prefix="gutachten_")
-        try:
-            bildpfade = {}
-            for a in dok.abbildungen:
-                if a.pfad and os.path.exists(a.pfad):
-                    flach = "abb_%d%s" % (a.nr,
-                                          os.path.splitext(a.pfad)[1].lower())
-                    shutil.copy(a.pfad, os.path.join(tmp, flach))
-                    bildpfade[a.pfad] = flach
-            quelle = latex_source(self.projekt, dok, bildpfade)
-            tex_datei = os.path.join(tmp, "gutachten.tex")
-            with open(tex_datei, "w", encoding="utf-8") as f:
-                f.write(quelle)
-            umgebung = os.environ.copy()
-            umgebung["TEXINPUTS"] = tmp + os.pathsep
-            fehler = None
-            for _durchlauf in (1, 2):   # 2 Durchläufe für Querverweise
-                erg = subprocess.run(
-                    [exe, "-interaction=nonstopmode", "gutachten.tex"],
-                    cwd=tmp, capture_output=True, text=True, env=umgebung)
-                if erg.returncode != 0:
-                    fehler = erg.stdout[-3000:]
-                    break
-            pdf_tmp = os.path.join(tmp, "gutachten.pdf")
-            if fehler is None and os.path.exists(pdf_tmp):
-                shutil.copy(pdf_tmp, ziel)
-                if sys.platform == "win32":
-                    os.startfile(ziel)
-                self.status.config(text="PDF erzeugt: %s" % ziel)
-                messagebox.showinfo(APP_NAME, "PDF wurde erzeugt:\n%s" % ziel)
-            else:
-                log = tk.Toplevel(self)
-                log.title("LaTeX-Fehler")
-                t = tk.Text(log, font=("Courier", 9), wrap="none")
-                t.pack(fill="both", expand=True)
-                t.insert("1.0", fehler or "PDF wurde nicht erzeugt.")
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
-
-    def hilfe_anzeigen(self):
-        messagebox.showinfo(APP_NAME + " – Kurzanleitung", __doc__)
-
-
-def main():
-    app = App()
-    app.mainloop()
-
-
-if __name__ == "__main__":
-    main()
