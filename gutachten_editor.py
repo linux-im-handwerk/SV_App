@@ -1614,3 +1614,59 @@ class App(tk.Tk):
                 "»LaTeX exportieren« verwenden.")
             return
         ziel = filedialog.asksaveasfilename(
+            title="PDF erzeugen unter", defaultextension=".pdf",
+            initialfile="%s-%02d" % (self.projekt.stamm, dok.nummer),
+            filetypes=[("PDF", "*.pdf")])
+        if not ziel:
+            return
+
+        tmp = tempfile.mkdtemp(prefix="gutachten_")
+        try:
+            bildpfade = {}
+            for a in dok.abbildungen:
+                if a.pfad and os.path.exists(a.pfad):
+                    flach = "abb_%d%s" % (a.nr,
+                                          os.path.splitext(a.pfad)[1].lower())
+                    shutil.copy(a.pfad, os.path.join(tmp, flach))
+                    bildpfade[a.pfad] = flach
+            quelle = latex_source(self.projekt, dok, bildpfade)
+            tex_datei = os.path.join(tmp, "gutachten.tex")
+            with open(tex_datei, "w", encoding="utf-8") as f:
+                f.write(quelle)
+            umgebung = os.environ.copy()
+            umgebung["TEXINPUTS"] = tmp + os.pathsep
+            fehler = None
+            for _durchlauf in (1, 2):   # 2 Durchläufe für Querverweise
+                erg = subprocess.run(
+                    [exe, "-interaction=nonstopmode", "gutachten.tex"],
+                    cwd=tmp, capture_output=True, text=True, env=umgebung)
+                if erg.returncode != 0:
+                    fehler = erg.stdout[-3000:]
+                    break
+            pdf_tmp = os.path.join(tmp, "gutachten.pdf")
+            if fehler is None and os.path.exists(pdf_tmp):
+                shutil.copy(pdf_tmp, ziel)
+                if sys.platform == "win32":
+                    os.startfile(ziel)
+                self.status.config(text="PDF erzeugt: %s" % ziel)
+                messagebox.showinfo(APP_NAME, "PDF wurde erzeugt:\n%s" % ziel)
+            else:
+                log = tk.Toplevel(self)
+                log.title("LaTeX-Fehler")
+                t = tk.Text(log, font=("Courier", 9), wrap="none")
+                t.pack(fill="both", expand=True)
+                t.insert("1.0", fehler or "PDF wurde nicht erzeugt.")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def hilfe_anzeigen(self):
+        messagebox.showinfo(APP_NAME + " – Kurzanleitung", __doc__)
+
+
+def main():
+    app = App()
+    app.mainloop()
+
+
+if __name__ == "__main__":
+    main()
