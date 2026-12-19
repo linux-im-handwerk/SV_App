@@ -750,6 +750,11 @@ class App(tk.Tk):
         if sel and sel[0] in self.dok_iids:
             self.dokument_waehlen(self.dok_iids[sel[0]])
 
+    def _baum_auswahl(self, _event=None):
+        kap = self.gewaehltes_kapitel()
+        if kap:
+            self.kapitel_anzeigen(kap)
+
     def dokument_waehlen(self, dok):
         self.aktuelles_dok = dok
         self.knoten = {}
