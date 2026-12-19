@@ -1050,7 +1050,7 @@ class App(tk.Tk):
                 vmen.add_command(label="{{%s}}" % k,
                                  command=lambda n=k: var_ref(n))
         vm["menu"] = vmen
-        vm.configure(postcommand=vmen_fuellen)
+        vmen.configure(postcommand=vmen_fuellen)
         vm.pack(side="left", padx=1)
         self._tooltip(vm, "Variable einfügen")
 
@@ -1075,7 +1075,7 @@ class App(tk.Tk):
             menue.add_command(label="Abbildungen verwalten …",
                               command=self.abbildungen_dialog)
         mb["menu"] = menue
-        mb.configure(postcommand=menue_fuellen)
+        menue.configure(postcommand=menue_fuellen)
         mb.pack(side="left", padx=1)
         self._tooltip(mb, "Abbildungsverweis einfügen")
 
@@ -1097,7 +1097,7 @@ class App(tk.Tk):
             bmen.add_command(label="Textbausteine verwalten …",
                              command=self.baustein_dialog)
         bm["menu"] = bmen
-        bm.configure(postcommand=bmen_fuellen)
+        bmen.configure(postcommand=bmen_fuellen)
         bm.pack(side="left", padx=1)
         self._tooltip(bm, "Textbaustein einfügen")
 
